@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><title>Bouwkaart België</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css">
+<style>
+:root{--bg:#fffdf8;--ink:#23201b;--mute:#6f685d;--line:#ddd5c6;--Klassiek:#9a3b2e;--Modern:#1f5f7a;--Hedendaags:#d17a00;--Onbekend:#7a7a7a}
+@media(prefers-color-scheme:dark){:root{--bg:#201d19;--ink:#efe9dd;--mute:#a49b8b;--line:#38332b;--Klassiek:#e07a67;--Modern:#6bb7d4;--Hedendaags:#f0b44c}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{display:grid;grid-template-columns:350px 1fr;font:14px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+aside{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+.f{padding:12px;border-bottom:1px solid var(--line);display:grid;gap:8px}h1{font:600 18px Georgia,serif;margin:0}
+input,select{width:100%;padding:7px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.q{display:flex;flex-wrap:wrap;gap:6px}.q button{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:5px 10px;border-radius:99px;cursor:pointer;font:inherit;font-size:12px}
+.q button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#list{overflow:auto;flex:1;list-style:none;margin:0;padding:0}#list li{padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer;border-left:4px solid var(--c)}
+#list li:hover{background:rgba(128,128,128,.12)}small{color:var(--mute)}
+#map{height:100%}#d{position:absolute;z-index:1000;left:12px;bottom:24px;max-width:360px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:none;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#d h2{margin:0 0 4px;font:600 17px Georgia,serif}#d a{margin-right:10px}.tag{display:inline-block;padding:1px 8px;border-radius:99px;color:#fff;font-size:11px;margin-right:6px;background:var(--c)}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:50vh 1fr}#map{order:-1}}
+</style></head><body>
+<aside><div class="f"><h1>Bouwkaart België</h1>
+<div class="q" id="quick"></div>
+<input id="q" placeholder="Zoek naam, architect, stijl…">
+<select id="cat"><option value="">Alle categorieën</option></select><select id="sty"><option value="">Alle stijlen</option></select><select id="src"><option value="">Alle bronnen</option></select>
+<small id="n"></small></div><ul id="list"></ul></aside>
+<div style="position:relative"><div id="map"></div><div id="d"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<script>
+var map=L.map('map').setView([50.85,4.5],8);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-bijdragers'}).addTo(map);
+var cl=(L.markerClusterGroup?L.markerClusterGroup({chunkedLoading:true,maxClusterRadius:40}):L.layerGroup()).addTo(map),D=[],Y=new Date().getFullYear(),F={ymin:0,thema:false};
+var $=function(i){return document.getElementById(i)};
+var QUICK=[['Alles',{ymin:0,thema:false}],['Laatste 10 jaar',{ymin:Y-10,thema:false}],['Laatste 20 jaar',{ymin:Y-20,thema:false}],['Sociale woningbouw',{ymin:0,thema:true}]];
+function el(t,txt,p){var e=document.createElement(t);if(txt!=null)e.textContent=txt;if(p)p.appendChild(e);return e}
+function css(c){return getComputedStyle(document.documentElement).getPropertyValue('--'+c)||'#777'}
+function show(b){var d=$('d');d.innerHTML='';d.style.setProperty('--c',css(b.category));var t=el('div','',d);el('span',b.category,t).className='tag';if(b.thema)el('span',b.thema,t).className='tag';
+el('h2',b.name,d);el('small',[b.style,b.architect,b.year,b.source].filter(Boolean).join(' · '),d);
+var p=el('p','',d);if(!b.links.length)el('small','Geen bronlinks',p);b.links.forEach(function(l){if(!/^https?:\/\//.test(l.url))return;var a=el('a',l.label+' ↗',p);a.href=l.url;a.target='_blank';a.rel='noopener'});d.style.display='block'}
+function opts(id,v){v.sort().forEach(function(x){el('option',x,$(id)).value=x})}
+function render(){var q=$('q').value.toLowerCase(),c=$('cat').value,s=$('sty').value,r=$('src').value;
+var V=D.filter(function(b){return(!c||b.category==c)&&(!s||b.style.split(', ').indexOf(s)>-1)&&(!r||b.source==r)&&(!F.ymin||(b.year&&b.year>=F.ymin))&&(!F.thema||b.thema)&&(!q||(b.name+b.architect+b.style).toLowerCase().indexOf(q)>-1)});
+V.sort(function(a,b){return(b.year||0)-(a.year||0)});cl.clearLayers();var l=$('list');l.innerHTML='';
+V.forEach(function(b,i){var m=L.circleMarker([b.lat,b.lon],{radius:b.category=='Hedendaags'?9:6,color:'#fff',weight:1,fillOpacity:.92,fillColor:css(b.category)});
+m.on('click',function(){show(b)});m.bindTooltip(b.name);cl.addLayer(m);
+if(i<300){var li=el('li','',l);li.style.setProperty('--c',css(b.category));el('b',b.name,li);li.appendChild(document.createElement('br'));el('small',[b.style,b.year||'?',b.thema].filter(Boolean).join(' · '),li);li.onclick=function(){map.setView([b.lat,b.lon],16);show(b)}}});
+$('n').textContent=V.length+' van '+D.length+' gebouwen'+(V.length>300?' (lijst toont er 300, nieuwste eerst)':'');
+document.querySelectorAll('#quick button').forEach(function(x,i){x.classList.toggle('on',QUICK[i][1].ymin==F.ymin&&QUICK[i][1].thema==F.thema)})}
+QUICK.forEach(function(k){var b=el('button',k[0],$('quick'));b.onclick=function(){F=k[1];render()}});
+fetch('data/buildings.json').then(function(r){return r.json()}).then(function(j){D=j;
+var u=function(f){var o={};D.forEach(function(b){f(b).forEach(function(x){if(x)o[x]=1})});return Object.keys(o)};
+opts('cat',u(function(b){return[b.category]}));opts('sty',u(function(b){return b.style.split(', ')}));opts('src',u(function(b){return[b.source]}));
+['q','cat','sty','src'].forEach(function(i){$(i).oninput=render});render()}).catch(function(){$('n').textContent='data/buildings.json laden mislukt (start een lokale server, zie README)'});
+</script></body></html>
